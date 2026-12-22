@@ -4,6 +4,10 @@ import pandas as pd
 
 from src.data import audit_orders
 
+EDA_COLUMNS = ["order_value_inr", "delivery_distance_km", "actual_delivery_min", "restaurant_rating"]
+EDA_GROUPS = ["city_tier", "payment_mode", "weather"]
+TARGET = "refund_requested"
+
 
 def format_value(value):
     if isinstance(value, float):
@@ -36,4 +40,143 @@ def build_audit_report(df, source):
         to_markdown_table(column_table, "column"),
         "## Descriptive statistics (numerical columns)",
         to_markdown_table(audit["describe"], "column"),
+    ]) + "\n"
+
+
+def five_number_summary(df, columns):
+    summary = df[columns].quantile([0, 0.25, 0.5, 0.75, 1.0]).T
+    summary.columns = ["min", "Q1", "median", "Q3", "max"]
+    return summary
+
+
+def iqr_outliers(df, columns):
+    rows = {}
+    for column in columns:
+        s = df[column].dropna()
+        q1, q3 = s.quantile([0.25, 0.75])
+        low, high = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
+        flagged = (s < low) | (s > high)
+        rows[column] = {"lower_fence": low, "upper_fence": high,
+                        "below": int((s < low).sum()), "above": int((s > high).sum()),
+                        "total": int(flagged.sum()), "pct_of_non_missing": round(100 * flagged.mean(), 2)}
+    return pd.DataFrame(rows).T
+
+
+def correlations_with_target(df):
+    numeric = df.select_dtypes("number").drop(columns=[TARGET])
+    corr = numeric.corrwith(df[TARGET])
+    table = pd.DataFrame({"correlation": corr, "abs_correlation": corr.abs()})
+    return table.sort_values("abs_correlation", ascending=False)
+
+
+def refund_rate_by(df, column):
+    grouped = df.groupby(column)[TARGET].agg(orders="count", refunds="sum", refund_rate="mean")
+    grouped["refund_rate_pct"] = (100 * grouped["refund_rate"]).round(2)
+    return grouped.drop(columns="refund_rate")
+
+
+def build_eda_report(df):
+    """Build the EDA markdown from deduplicated raw orders; missing values are excluded per column."""
+    summary = five_number_summary(df, EDA_COLUMNS)
+    skew = df[EDA_COLUMNS].skew().rename("skewness")
+    skew_table = pd.concat([skew, df[EDA_COLUMNS].mean().rename("mean"),
+                            df[EDA_COLUMNS].median().rename("median")], axis=1)
+    top = skew.abs().idxmax()
+    corr = correlations_with_target(df)
+    strongest = corr.index[0]
+
+    sections = [
+        "# Exploratory Data Analysis",
+        f"Basis: raw orders after removing exact duplicates ({len(df)} rows). Missing values are "
+        "excluded column by column. The raw file is not modified. Produced by `src/run_part_a.py`.",
+        "## 1. Five-number summaries",
+        to_markdown_table(summary, "variable"),
+        "## 2. Skewness",
+        to_markdown_table(skew_table, "variable"),
+        f"`{top}` is the most skewed variable (skewness {skew[top]:.2f}). Its mean "
+        f"({df[top].mean():.1f}) is well above its median ({df[top].median():.1f}) and its maximum "
+        f"({df[top].max():g}) is far beyond Q3 ({df[top].quantile(0.75):g}). A small number of very large "
+        "values form a long right tail and pull the mean up, so median-based statistics describe "
+        "typical orders better than the mean.",
+        "## 3. Outliers by the 1.5 IQR rule",
+        to_markdown_table(iqr_outliers(df, EDA_COLUMNS), "variable"),
+        "Outliers are flagged, not removed. Only `order_value_inr` is flagged downstream "
+        "(`is_high_value_order`).",
+        "## 4. Correlation with refund_requested",
+        "Pearson correlation of each numerical column with the binary target, sorted by absolute value.",
+        to_markdown_table(corr, "variable"),
+        f"`{strongest}` has the strongest linear association ({corr.loc[strongest, 'correlation']:.3f}). "
+        f"Every other column is at or below {corr['abs_correlation'].iloc[1:].max():.3f} in absolute value, "
+        "so no other single numerical column predicts refunds on its own.",
+        "## 5. Refund rate by group",
+    ]
+    for column in EDA_GROUPS:
+        table = refund_rate_by(df, column)
+        hi, lo = table["refund_rate_pct"].idxmax(), table["refund_rate_pct"].idxmin()
+        sections += [f"### {column}", to_markdown_table(table, column),
+                     f"`{hi}` has the highest refund rate ({table.loc[hi, 'refund_rate_pct']}%) and `{lo}` "
+                     f"the lowest ({table.loc[lo, 'refund_rate_pct']}%)."]
+    return "\n\n".join(sections) + "\n"
+
+
+def build_prep_report(raw, clean, features):
+    """Document cleaning and feature engineering decisions with values computed from the data."""
+    from src.data import IMPUTE_COLUMNS, upper_iqr_fence
+    from src.features import DISTANCE_BIN_EDGES, DISTANCE_BIN_LABELS, MEMBERSHIP_ORDER
+
+    deduped = raw.drop_duplicates()
+    impute = pd.DataFrame({
+        "missing_filled": [int(raw[c].isna().sum()) for c in IMPUTE_COLUMNS],
+        "median_used": [deduped[c].median() for c in IMPUTE_COLUMNS],
+        "mean": [deduped[c].mean() for c in IMPUTE_COLUMNS],
+        "skewness": [deduped[c].skew() for c in IMPUTE_COLUMNS],
+        "min": [deduped[c].min() for c in IMPUTE_COLUMNS],
+        "max": [deduped[c].max() for c in IMPUTE_COLUMNS],
+    }, index=list(IMPUTE_COLUMNS))
+    fence = upper_iqr_fence(clean["order_value_inr"])
+    bins = pd.DataFrame({
+        "label": DISTANCE_BIN_LABELS,
+        "lower_edge": DISTANCE_BIN_EDGES[:-1],
+        "upper_edge": DISTANCE_BIN_EDGES[1:],
+        "orders": features["distance_band"].value_counts().reindex(DISTANCE_BIN_LABELS).fillna(0).astype(int).values,
+    }).set_index("label")
+    membership = pd.DataFrame({"code": list(MEMBERSHIP_ORDER.values())}, index=list(MEMBERSHIP_ORDER))
+    membership["orders"] = clean["membership_level"].value_counts().reindex(membership.index).values
+
+    return "\n\n".join([
+        "# Cleaning and Feature Engineering",
+        "Produced by `src/run_part_a.py`. Raw files in `data/raw/` are read only.",
+        "## Cleaning (`clean_orders`)",
+        f"- Exact duplicate rows removed, first occurrence kept: {len(raw)} to {len(clean)} rows.\n"
+        "- `order_date` parsed with the DD-MM-YYYY format. The saved CSV stores it as ISO YYYY-MM-DD.\n"
+        f"- `is_high_value_order` is True when `order_value_inr` > {fence:g} (Q3 + 1.5 IQR). "
+        f"{int(clean['is_high_value_order'].sum())} orders are flagged. No outliers are deleted.\n"
+        "- The input DataFrame is copied and never modified in place.",
+        "## Imputation",
+        to_markdown_table(impute, "column"),
+        "Both columns use the median, computed after de-duplication. The median is not pulled by extreme "
+        "or clipped values, always lies inside the observed range, and keeps the column centre unchanged. "
+        "Both columns are bounded (see min and max), so a central value is a safe fill. Filling with a "
+        "constant slightly reduces the column variance, which is acceptable for the small share of rows affected.",
+        "## Feature engineering (`build_features`)",
+        "- `order_month`, `order_dayofweek` (Monday = 0) and `is_weekend` (Saturday and Sunday) come from `order_date`.\n"
+        "- `delay_min = actual_delivery_min - promised_eta_min`. Negative values mean early delivery and are kept.\n"
+        "- `delay_ratio = delay_min / promised_eta_min`, which is delay relative to the promised time.\n"
+        "- `value_per_item = order_value_inr / items_count`.\n"
+        "- `is_high_value_order` is stored as 0/1.\n"
+        "- `city_tier`, `cuisine_category`, `payment_mode` and `weather` are one-hot encoded with all levels kept "
+        "(no dropped baseline), as 0/1 integers with spaces in names replaced by underscores.\n"
+        "- `customer_id`, `order_id` and `refund_requested` are retained. `order_date` (replaced by date "
+        "features), `city` (the tier is used instead) and `membership_level` (replaced by its code) are dropped.\n"
+        "- No scaling is done in Part A. Scaling is fitted on training data only during modelling to avoid leakage.",
+        "## Distance bands",
+        "Edges are left-open and right-closed, except the first band which includes its lower edge. "
+        "The last edge is infinity so every distance is covered.",
+        to_markdown_table(bins, "label"),
+        "## Membership encoding",
+        to_markdown_table(membership, "membership_level"),
+        "Membership is an ordered tier, so it uses an explicit ordinal map: Basic = 0 < Silver = 1 < Gold = 2. "
+        "Alphabetical (label-sorted) encoding would give Basic = 0, Gold = 1, Silver = 2, which makes Gold "
+        "look lower than Silver. Distance-based and linear models would then learn a wrong ordering and "
+        "the code would no longer reflect the increasing orders_last_90d thresholds that define the tiers.",
     ]) + "\n"
