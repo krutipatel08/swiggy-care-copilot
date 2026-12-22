@@ -17,7 +17,8 @@ def build_features(df):
     Expects the output of clean_orders (order_date parsed or ISO formatted).
     Adds date features, delay_min, delay_ratio, value_per_item, distance_band and an
     ordinal membership_level_code, one-hot encodes the categorical columns, and keeps
-    customer_id, order_id and refund_requested. The input is not modified.
+    customer_id, order_id and refund_requested when they are present, so unlabeled
+    orders can be transformed at inference time. The input is not modified.
     """
     out = df.copy()
     dates = pd.to_datetime(out["order_date"])
@@ -38,4 +39,6 @@ def build_features(df):
     out.columns = [c.replace(" ", "_") for c in out.columns]
     out = out.drop(columns=DROPPED_COLUMNS)
     rest = [c for c in out.columns if c not in ID_AND_TARGET]
-    return out[ID_AND_TARGET[:2] + rest + ID_AND_TARGET[2:]]
+    head = [c for c in ID_AND_TARGET[:2] if c in out.columns]
+    tail = [c for c in ID_AND_TARGET[2:] if c in out.columns]
+    return out[head + rest + tail]
