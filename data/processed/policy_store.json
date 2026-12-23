@@ -1,0 +1,163 @@
+{
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "embeddings_file": "policy_embeddings.npy",
+  "chunks": [
+    {
+      "chunk_id": "section-P01",
+      "policy_id": "P01",
+      "policy_ids": [
+        "P01"
+      ],
+      "title": "Late Delivery Compensation",
+      "body": "When an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request.",
+      "text": "## P01 - Late Delivery Compensation\n\nWhen an order arrives 30 minutes or more after the promised ETA, the customer receives a 50 INR wallet credit. When it arrives 60 minutes or more after the promised ETA, the credit is 100 INR. Credits are added automatically within 24 hours and do not need a request.",
+      "start": 24,
+      "end": 328,
+      "embedding_row": 0
+    },
+    {
+      "chunk_id": "section-P02",
+      "policy_id": "P02",
+      "policy_ids": [
+        "P02"
+      ],
+      "title": "Refund Timelines",
+      "body": "Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed.",
+      "text": "## P02 - Refund Timelines\n\nApproved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed.",
+      "start": 330,
+      "end": 607,
+      "embedding_row": 1
+    },
+    {
+      "chunk_id": "section-P03",
+      "policy_id": "P03",
+      "policy_ids": [
+        "P03"
+      ],
+      "title": "Missing or Wrong Items",
+      "body": "A missing or incorrect item must be reported within 2 hours of delivery. Care will either refund the value of the affected item or arrange a replacement delivery, whichever the customer prefers.",
+      "text": "## P03 - Missing or Wrong Items\n\nA missing or incorrect item must be reported within 2 hours of delivery. Care will either refund the value of the affected item or arrange a replacement delivery, whichever the customer prefers.",
+      "start": 609,
+      "end": 836,
+      "embedding_row": 2
+    },
+    {
+      "chunk_id": "section-P04",
+      "policy_id": "P04",
+      "policy_ids": [
+        "P04"
+      ],
+      "title": "Food Quality Complaints",
+      "body": "Complaints about cold, stale, spilled or unhygienic food must be raised within 1 hour of delivery. Verified complaints receive a refund of up to 100 percent of the affected item value and the restaurant is flagged for review.",
+      "text": "## P04 - Food Quality Complaints\n\nComplaints about cold, stale, spilled or unhygienic food must be raised within 1 hour of delivery. Verified complaints receive a refund of up to 100 percent of the affected item value and the restaurant is flagged for review.",
+      "start": 838,
+      "end": 1097,
+      "embedding_row": 3
+    },
+    {
+      "chunk_id": "section-P05",
+      "policy_id": "P05",
+      "policy_ids": [
+        "P05"
+      ],
+      "title": "Failed Payments with Amount Deducted",
+      "body": "If money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.",
+      "text": "## P05 - Failed Payments with Amount Deducted\n\nIf money is deducted but the order is not confirmed, the amount is reversed automatically within 48 hours. If the reversal has not appeared after 48 hours, the customer should contact care with the transaction reference.",
+      "start": 1099,
+      "end": 1366,
+      "embedding_row": 4
+    },
+    {
+      "chunk_id": "section-P06",
+      "policy_id": "P06",
+      "policy_ids": [
+        "P06"
+      ],
+      "title": "Cash on Delivery Rules",
+      "body": "Cash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.",
+      "text": "## P06 - Cash on Delivery Rules\n\nCash on Delivery is available only for orders up to 2000 INR. Orders above 2000 INR must be paid online. Customers with repeated refused deliveries may lose the cash option.",
+      "start": 1368,
+      "end": 1574,
+      "embedding_row": 5
+    },
+    {
+      "chunk_id": "section-P07",
+      "policy_id": "P07",
+      "policy_ids": [
+        "P07"
+      ],
+      "title": "Order Cancellation",
+      "body": "An order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled.",
+      "text": "## P07 - Order Cancellation\n\nAn order can be cancelled free of charge within 60 seconds of placing it. After the restaurant accepts the order, a cancellation fee equal to 50 percent of the order value applies. Once the order is picked up it cannot be cancelled.",
+      "start": 1576,
+      "end": 1837,
+      "embedding_row": 6
+    },
+    {
+      "chunk_id": "section-P08",
+      "policy_id": "P08",
+      "policy_ids": [
+        "P08"
+      ],
+      "title": "Promo Codes and Discounts",
+      "body": "Only one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers.",
+      "text": "## P08 - Promo Codes and Discounts\n\nOnly one promo code can be applied to an order. Expired or minimum-value-not-met codes are rejected at checkout. Discounts are not combinable with wallet cashback offers.",
+      "start": 1839,
+      "end": 2045,
+      "embedding_row": 7
+    },
+    {
+      "chunk_id": "section-P09",
+      "policy_id": "P09",
+      "policy_ids": [
+        "P09"
+      ],
+      "title": "Account and Mobile Number Changes",
+      "body": "The registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification.",
+      "text": "## P09 - Account and Mobile Number Changes\n\nThe registered mobile number can be changed from the account settings after verifying a one-time password sent to the existing number. Accounts locked after repeated failed sign-in attempts are unlocked after identity verification.",
+      "start": 2047,
+      "end": 2322,
+      "embedding_row": 8
+    },
+    {
+      "chunk_id": "section-P10",
+      "policy_id": "P10",
+      "policy_ids": [
+        "P10"
+      ],
+      "title": "App Problems",
+      "body": "For crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number.",
+      "text": "## P10 - App Problems\n\nFor crashes, freezing or blank screens, customers should update the app to the latest version and clear its cache. If the problem continues, care logs a technical ticket and shares the ticket number.",
+      "start": 2324,
+      "end": 2546,
+      "embedding_row": 9
+    },
+    {
+      "chunk_id": "section-P11",
+      "policy_id": "P11",
+      "policy_ids": [
+        "P11"
+      ],
+      "title": "Gold Membership Benefits",
+      "body": "Gold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days.",
+      "text": "## P11 - Gold Membership Benefits\n\nGold members get free delivery on orders above 199 INR and priority handling of care tickets. Membership is granted to customers with 12 or more orders in the last 90 days.",
+      "start": 2548,
+      "end": 2755,
+      "embedding_row": 10
+    },
+    {
+      "chunk_id": "section-P12",
+      "policy_id": "P12",
+      "policy_ids": [
+        "P12"
+      ],
+      "title": "Escalation",
+      "body": "A ticket that stays unresolved for 48 hours is escalated to a senior care executive, who must respond within 24 hours. Orders flagged as high refund risk are reviewed by a human before any automatic rejection.",
+      "text": "## P12 - Escalation\n\nA ticket that stays unresolved for 48 hours is escalated to a senior care executive, who must respond within 24 hours. Orders flagged as high refund risk are reviewed by a human before any automatic rejection.",
+      "start": 2757,
+      "end": 2987,
+      "embedding_row": 11
+    }
+  ]
+}
