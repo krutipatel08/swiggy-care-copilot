@@ -187,7 +187,7 @@ def tuning_section(r):
 
 def champion_margin_note(r):
     ranked = sorted(r["tuning"].items(), key=lambda item: -item[1]["cv_ap_mean"])
-    (first, a), (second, b) = ranked[0], ranked[1]
+    (_, a), (second, b) = ranked[0], ranked[1]
     margin = a["cv_ap_mean"] - b["cv_ap_mean"]
     spread = max(a["cv_ap_std"], b["cv_ap_std"])
     note = (f"The margin over tuned {MODEL_LABELS[second]} is {margin:.4f} in mean CV average precision, "
@@ -243,7 +243,7 @@ def regularization_section(r):
         f"L1 set {int(reg.loc['L1', 'zero_coefficients'])} of {int(reg.loc['L1', 'total_coefficients'])} coefficients to "
         f"zero; L2 set {int(reg.loc['L2', 'zero_coefficients'])}. Features removed by L1: "
         + (", ".join(f"`{f}`" for f in l1_removed) if l1_removed else "none") + ".",
-        f"### Random Forest (tuned)",
+        "### Random Forest (tuned)",
         f"Out-of-bag score (accuracy on out-of-bag samples): **{imp['oob_score']:.4f}**.",
         "Top ten impurity-based importances (one-hot columns summed per source feature):",
         to_markdown_table(top_imp, "feature"),
@@ -267,7 +267,7 @@ def importance_comparison_text(imp):
     return (f"{len(shared)} of the ten features appear in both top-ten lists: "
             + ", ".join(f"`{f}`" for f in shared) + f". The three post-delivery timing features together hold "
             f"{pct(share)} of the impurity importance. "
-            + (f"Features with zero or negative permutation importance despite a top-ten impurity rank: "
+            + ("Features with zero or negative permutation importance despite a top-ten impurity rank: "
                + ", ".join(f"`{f}`" for f in nonpositive) + ". " if nonpositive else "")
             + "Impurity importance is computed from training splits and favours continuous columns with many split "
             "points, so it can reward noise. Permutation importance measures the loss in held-out ROC AUC when a "
@@ -288,7 +288,7 @@ def fairness_section(r):
         f"The predicted-positive rate differs by {diff['demographic_parity_difference']:.3f}, recall by "
         f"{diff['recall_difference']:.3f} and precision by {diff['precision_difference']:.3f}. The working tolerance "
         "used here is 0.10, a judgement call and not a regulatory standard. "
-        + (f"All three gaps are within it."
+        + ("All three gaps are within it."
            if not exceeded else f"Above tolerance: {', '.join(exceeded)}."),
         f"Actual refund rates in the test set are {pct(table.loc[a, 'actual_refund_rate'])} for {a} and "
         f"{pct(table.loc[b, 'actual_refund_rate'])} for {b}, while mean delay is {table.loc[a, 'mean_delay_min']:.1f} "

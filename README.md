@@ -165,7 +165,6 @@ session storage.
       run_part_e.py      Part E entry point
       run_part_f.py      Part F benchmark and HTTP request log
     tests/           pytest checks for Parts A to F
-    reports/         empty placeholder from project setup (all reports are in docs/)
 
 ## Versions used
 

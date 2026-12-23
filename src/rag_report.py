@@ -3,7 +3,7 @@
 import pandas as pd
 
 from src.llm import MAX_WORDS, NO_CONTEXT_MARKER, REFUSAL, SECTIONS
-from src.rag import (FIXED_CHUNK_SIZE, STORE_EMBEDDINGS_PATH, STORE_JSON_PATH, keyword_tokens, matched_keywords)
+from src.rag import (FIXED_CHUNK_SIZE, STORE_EMBEDDINGS_PATH, STORE_JSON_PATH, matched_keywords)
 from src.reports import to_markdown_table
 from src.text import EMBEDDING_DIM, EMBEDDING_MODEL
 

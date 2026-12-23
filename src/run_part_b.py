@@ -8,7 +8,6 @@ import re
 from datetime import date
 
 import joblib
-import pandas as pd
 
 from src.evaluate import (fairness_report, regularization_comparison, rf_importances, select_threshold,
                           threshold_costs)

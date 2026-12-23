@@ -1,6 +1,6 @@
 # Cleaning and Feature Engineering
 
-Produced by `src/run_part_a.py`. Raw files in `data/raw/` are read only.
+Produced by `python -m src.run_part_a`. Raw files in `data/raw/` are read only.
 
 ## Cleaning (`clean_orders`)
 

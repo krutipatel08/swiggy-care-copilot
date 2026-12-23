@@ -1,6 +1,6 @@
 # Exploratory Data Analysis
 
-Basis: raw orders after removing exact duplicates (4000 rows). Missing values are excluded column by column. The raw file is not modified. Produced by `src/run_part_a.py`.
+Basis: raw orders after removing exact duplicates (4000 rows). Missing values are excluded column by column. The raw file is not modified. Produced by `python -m src.run_part_a`.
 
 ## 1. Five-number summaries
 
