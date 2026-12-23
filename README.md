@@ -7,8 +7,9 @@ implemented application: generated datasets, trained models, policy retrieval an
 The data is synthetic and produced by `src/generate_data.py` with a fixed seed.
 
 Current status: Part A (data audit, cleaning, feature engineering), Part B (customer segments and
-refund-risk model), Part C (ticket text classification) and Part D (policy retrieval and grounded answers)
-are complete. Results are in `docs/modelling_report.md`, `docs/text_report.md` and `docs/rag_report.md`.
+refund-risk model), Part C (ticket text classification), Part D (policy retrieval and grounded answers)
+and Part E (care agent with tools and memory) are complete. Results are in `docs/modelling_report.md`,
+`docs/text_report.md`, `docs/rag_report.md` and `docs/agent_report.md`.
 
 ## Setup
 
@@ -39,7 +40,8 @@ Run all commands from the repository root with the virtual environment active.
     python -m src.run_part_b         # Part B: segments, models, tuning, report (about 2 minutes)
     python -m src.run_part_c         # Part C: text statistics, both ticket classifiers, report (under 1 minute)
     python -m src.run_part_d         # Part D: policy chunks, policy store, retrieval evaluation, report (seconds)
-    python -m pytest -q              # Parts A to D validation checks
+    python -m src.run_part_e         # Part E: 12-turn conversation, 8 scenarios, agent report (seconds)
+    python -m pytest -q              # Parts A to E validation checks
 
 `python -m src.run_part_b` regenerates `data/processed/customer_segments.csv`, `data/processed/orders_model.csv`,
 `models/segmenter.pkl`, `models/model_v1.pkl`, `models/model_v2.pkl`, `models/model_registry.md`,
@@ -75,13 +77,38 @@ Scoring orders and tickets from Python:
 
 Answers come from the deterministic `mock_llm`; no external LLM API is called.
 
+### Care agent (Part E)
+
+`python -m src.run_part_e` uses the existing models and policy store (nothing is retrained) and writes
+`docs/agent_report.md` with the full 12-turn transcript and the scenario results. To chat with the agent:
+
+    from src.agent import run_agent
+    from src.memory import Memory
+    session = Memory()                                   # one per customer conversation
+    run_agent("Hi, I am Aarav from Pune.", session)["answer"]
+    run_agent("My order ORD000266 was very late.", session)["answer"]
+    result = run_agent("Will I get any compensation for it?", session)
+    result["answer"], result["trace"]                    # cited answer and perceive/reason/act/observe trace
+
+Tools in `src/tools.py` (each returns a dict, with an `error` key on failure):
+
+- `get_order_details(order_id)`: order record from `orders_clean.csv` with `delay_min`.
+- `check_delay_compensation(order_id)`: P01 credit (INR 100 for 60+ minutes late, 50 for 30 to 59, else 0).
+- `predict_refund_risk(order_id)`: champion model probability and flag at `RISK_THRESHOLD`.
+- `search_policy(query)`: top three policy chunks and whether the best score reaches `MIN_SCORE`.
+
+`Memory` in `src/memory.py` keeps the conversation buffer, key facts (customer name, city, last order ID)
+and per-turn embeddings for `recall(query, k=2)`. `history_for_prompt()` returns the newest messages within
+`MAX_CONTEXT_TOKENS = 150` words; key facts and vector memory are kept when older messages drop out.
+Models, the order table and the policy store are loaded once per process and reused across requests.
+
 ## Repository layout
 
     data/raw/        generated raw data (committed, read only)
     data/processed/  orders_clean, orders_features, orders_model, customer_segments,
                      policy_store.json and policy_embeddings.npy (Part D policy store)
     docs/            data_audit.md, eda_findings.md, cleaning_and_features.md, modelling_report.md,
-                     text_report.md, rag_report.md
+                     text_report.md, rag_report.md, agent_report.md
     prompts/         system_prompt.md (static prompt template)
     models/          segmenter.pkl, model_v1.pkl, model_v2.pkl, model_registry.md,
                      ticket_tfidf_v1.pkl, ticket_mlp_v1.pt
@@ -106,7 +133,12 @@ Answers come from the deterministic `mock_llm`; no external LLM API is called.
       llm.py             build_prompt, mock_llm, answer, MIN_SCORE
       rag_report.py      Part D report builder
       run_part_d.py      Part D entry point
-    tests/           pytest checks for Parts A to D
+      tools.py           get_order_details, check_delay_compensation, predict_refund_risk, search_policy
+      memory.py          Memory: buffer, key facts, vector memory, context window
+      agent.py           run_agent: perceive, reason, act, observe
+      agent_report.py    Part E report builder
+      run_part_e.py      Part E entry point
+    tests/           pytest checks for Parts A to E
     reports/         reserved for later parts
 
 ## Versions used
