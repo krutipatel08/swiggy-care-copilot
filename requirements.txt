@@ -3,4 +3,7 @@ numpy==1.26.4
 scikit-learn==1.6.1
 xgboost==2.1.4
 joblib==1.5.3
+torch==2.8.0
+sentence-transformers==5.1.2
+nltk==3.9.2
 pytest==8.4.2
