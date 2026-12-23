@@ -89,7 +89,7 @@ successfully (see README, Versioning).
 | F12 | Versioning | Passed | `README.md` | Git scope, DVC option, model lineage and reproduction steps |
 | F13 | Responsible AI checklist | Passed | `README.md` | 4 Met, 4 Not Met, each with evidence and limitation |
 | F14 | API and integration tests | Passed | `tests/test_part_f.py` | 42 passed |
-| F15 | Repository audit | Passed | this file | All required files exist and are tracked; generator and raw data unchanged since their first commit; model binaries only changed by the commits that created them; 36 commits on `main`; no history rewrites; no secrets, absolute paths, virtual environments or caches tracked |
+| F15 | Repository audit | Passed | this file | All required files exist and are tracked; generator and raw data unchanged since their first commit; model binaries only changed by the commits that created them; 37 commits on `main` before this correction; no history rewrites; no secrets, absolute paths, virtual environments or caches tracked |
 | F16 | Final checklist | Passed | `docs/final_checklist.md` | This document |
 | F17 | Commits on main, not pushed | Pending | git log | Local commits are ready; pushing waits for the owner's approval |
 
