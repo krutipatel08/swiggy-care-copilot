@@ -94,13 +94,18 @@ def predict_one(order_dict, version=CHAMPION_VERSION):
     return float(model.predict_proba(X)[0, 1])
 
 
-def predict_batch(input_csv, output_csv, version=CHAMPION_VERSION):
-    """Score a CSV of cleaned orders and write probabilities and the risk flag to output_csv."""
-    orders = pd.read_csv(input_csv)
+def predict_frame(orders, version=CHAMPION_VERSION):
+    """Score a DataFrame of cleaned orders in one model call; same features and model as predict_one."""
     model = load_model(version)
-    proba = model.predict_proba(prepare_features(orders, model))[:, 1]
-    out = orders[[c for c in ("order_id", "customer_id") if c in orders.columns]].copy()
+    proba = model.predict_proba(prepare_features(orders, model))[:, 1].astype(float)
+    out = orders[[c for c in ("order_id", "customer_id") if c in orders.columns]].reset_index(drop=True).copy()
     out["refund_risk_probability"] = proba
     out["high_risk"] = (proba >= RISK_THRESHOLD).astype(int)
-    out.to_csv(output_csv, index=False)
+    return out
+
+
+def predict_batch(input_csv, output_csv, version=CHAMPION_VERSION):
+    """Score a CSV of cleaned orders, write order IDs, probabilities and risk flags, and return them in memory."""
+    out = predict_frame(pd.read_csv(input_csv), version)
+    out.to_csv(output_csv, index=False, float_format="%.17g")
     return out
