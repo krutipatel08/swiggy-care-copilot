@@ -203,6 +203,35 @@ def test_api_log_and_batch_file_exist():
     assert len(pd.read_csv(os.path.join("data", "processed", "orders_risk_batch.csv"))) == 4000
 
 
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
+
+
+def test_readme_headings_and_results_match_reports():
+    readme = read("README.md")
+    headings = [line[3:] for line in readme.splitlines() if line.startswith("## ")]
+    assert headings == ["Overview", "Setup", "How to reproduce", "Repository layout", "Versions used",
+                        "Results summary", "Model card", "Monitoring and retraining", "Versioning",
+                        "Responsible AI checklist"]
+    modelling, text, rag, agent_doc, api = (read(f"docs/{n}.md") for n in
+                                            ("modelling_report", "text_report", "rag_report", "agent_report", "api_log"))
+    assert "| 0.2 | 40 | 642 | 73 | 45 | 0.354 | 0.4706 | 0.404 | 6495 |" in modelling
+    assert "| 0.5 | 18 | 714 | 1 | 67 | 0.9474 | 0.2118 | 0.3462 | 8055 |" in modelling
+    assert "| XGBoost | 0.9474 | 0.2118 | 0.3462 | 0.7917 |" in modelling
+    assert "Macro-F1 is 0.9500 for TF-IDF and 0.9778 for the MLP" in text
+    for row in ("| Section semantic | 10/12 (83.3%) | 11/12 (91.7%) |", "| Fixed-size semantic | 9/12 (75.0%) | 12/12 (100.0%) |",
+                "| Keyword baseline | 5/12 (41.7%) | 6/12 (50.0%) |"):
+        assert row in rag and row in readme
+    assert "Passed: 8 of 8." in agent_doc and "8 of 8 pass" in readme
+    assert "23 of 23 requests behaved as expected." in api and "23 of 23 real HTTP requests" in readme
+    for value in ("0.9474 | 0.2118 | 0.3462 | 0.7917", "0.3540 | 0.4706 | 0.4040 | 0.7917", "6495", "0.9778", "0.9500"):
+        assert value in readme
+    statuses = [line.split("|")[3].strip() for line in readme.split("## Responsible AI checklist")[1].splitlines()
+                if line.startswith("| ") and line.split("|")[1].strip().isdigit()]
+    assert len(statuses) == 8 and set(statuses) <= {"Met", "Not Met"}
+
+
 def test_xgboost_and_pytorch_in_one_app_process():
     code = ("from fastapi.testclient import TestClient\n"
             "from app import app\n"
