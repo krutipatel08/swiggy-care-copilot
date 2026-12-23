@@ -25,7 +25,7 @@ STATUS_INTENT = re.compile(r"\b(status|where is|track\w*)\b", re.I)
 RISK_INTENT = re.compile(r"\b(refund risk|risk)\b", re.I)
 EARLIER_INTENT = re.compile(r"\b(did i|have i|i)\s+(ask|asked|say|said|mention|mentioned|tell|told)\b", re.I)
 NAME_QUESTION = re.compile(r"\b(my name|who am i)\b", re.I)
-ORDER_QUESTION = re.compile(r"\b(which|what) order\b|\bmy order (?:id|number)\b", re.I)
+ORDER_QUESTION = re.compile(r"\b(which|what) order\b|\border (?:id|number)\b", re.I)
 CITY_QUESTION = re.compile(r"\b(my city|where am i from|where do i live|which city am i)\b", re.I)
 REFERS_BACK = re.compile(r"\b(it|that order|this order|the order|my order|same order)\b", re.I)
 
@@ -70,7 +70,7 @@ def reason(p):
                                             "it without calling tools.")
     if p["earlier_conversation"]:
         return "earlier_conversation", None, "Message asks about an earlier message, so use vector memory recall."
-    if p["fact_questions"]:
+    if p["fact_questions"] and not p["order_ids"]:
         return "key_fact", None, f"Message asks for remembered facts ({', '.join(p['fact_questions'])}), so use key-fact memory."
     if p["stated_facts"] and not p["order_ids"] and not p["question"]:
         return "introduction", None, "Message only introduces the customer, so store the facts and acknowledge them."
@@ -130,21 +130,27 @@ def order_sentence(details):
 
 def compensation_context(details, comp):
     if comp["compensation_inr"] > 0:
-        rule = (f"Under {comp['policy_id']} a delay of {comp['threshold_met_min']} minutes or more earns a "
-                f"{comp['compensation_inr']} INR wallet credit, so the compensation is INR {comp['compensation_inr']}. "
-                "Credits are added automatically within 24 hours.")
+        rule = (f"Under {comp['policy_id']} a delay of {comp['threshold_met_min']} minutes or more qualifies for a "
+                f"{comp['compensation_inr']} INR wallet credit, so the policy compensation is INR "
+                f"{comp['compensation_inr']}. {comp['policy_id']} states that credits are added automatically within "
+                "24 hours; this assistant does not issue credits itself.")
     else:
-        rule = (f"Under {comp['policy_id']} credits start at a delay of 30 minutes, so the compensation is INR 0.")
+        rule = (f"Under {comp['policy_id']} credits start at a delay of 30 minutes, so the policy compensation is "
+                "INR 0.")
     return {"source": comp["policy_id"], "title": "Late Delivery Compensation",
             "body": f"{order_sentence(details)} {rule}", "text": ""}
 
 
 def risk_context(details, risk):
-    flag = "at or above" if risk["risk_flag"] else "below"
-    body = (f"{order_sentence(details)} The refund-risk model estimates a {risk['risk_probability']:.2f} probability "
-            f"that a refund will be requested, {flag} the {risk['risk_threshold']} review threshold. This is a "
-            "prediction only, not an approved refund or compensation. Per P12, high-risk orders are reviewed by a "
-            "human before any automatic rejection.")
+    """Risk answer context; P12 is cited only for its statement about orders flagged as high refund risk."""
+    position = "at or above" if risk["risk_flag"] else "below"
+    if risk["risk_flag"]:
+        rule = "P12 states that orders flagged as high refund risk are reviewed by a human before any automatic rejection."
+    else:
+        rule = "The order is not flagged, so the P12 human-review rule for flagged orders does not apply."
+    body = (f"Order {details['order_id']} was {details['delay_min']} minutes late. The refund-risk model estimates a "
+            f"{risk['risk_probability']:.2f} probability of a refund request, {position} its {risk['risk_threshold']} "
+            "threshold. This is a model prediction, not policy eligibility or an approved refund. " + rule)
     return {"source": "P12", "title": "Escalation", "body": body, "text": ""}
 
 

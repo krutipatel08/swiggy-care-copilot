@@ -101,7 +101,7 @@ def routing_section():
         ("1", "empty", "message is empty or whitespace", "none", "A"),
         ("2", "malformed_order_id", "an `ORD`+digit token that is not exactly ORD plus six digits", "none", "B"),
         ("3", "earlier_conversation", "\"did I / I asked / said / mentioned\"", "`Memory.recall` (k=2)", "I"),
-        ("4", "key_fact", "asks for my name, which order, or my city", "key-fact memory", "H"),
+        ("4", "key_fact", "asks for my name, which order or order ID, or my city, and contains no explicit order ID", "key-fact memory", "H"),
         ("5", "introduction", "states name or city, no order ID, no question mark", "none (facts stored)", "-"),
         ("6", "order_risk", "explicit or remembered order ID and \"risk\"", "get_order_details, predict_refund_risk", "C, F"),
         ("7", "order_compensation", "explicit ID with compensation, delay or status wording, or classifier "

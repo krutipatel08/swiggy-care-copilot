@@ -151,7 +151,11 @@ def test_nonexistent_id_stops_after_lookup(monkeypatch):
 def test_valid_order_and_risk_routes():
     risk = run_agent("What is the refund risk for ORD000266?", Memory())
     assert risk["tools_called"] == ["get_order_details", "predict_refund_risk"]
-    assert "not an approved refund" in risk["answer"] and risk["citation"] == "P12"
+    assert "not policy eligibility or an approved refund" in risk["answer"] and risk["citation"] == "P12"
+    assert "reviewed by a human" in risk["answer"]
+    low = run_agent("What is the refund risk for ORD000001?", Memory())
+    assert predict_refund_risk("ORD000001")["risk_flag"] is False
+    assert "does not apply" in low["answer"] and "reviewed by a human before" not in low["answer"]
     details = run_agent("ORD000266", Memory())
     assert details["tools_called"] == ["get_order_details"]
 
@@ -193,6 +197,18 @@ def test_memory_buffer_and_facts():
 ])
 def test_extract_facts_is_generic(text, expected):
     assert extract_facts(text) == expected
+
+
+def test_key_fact_question_variants():
+    session = Memory()
+    run_agent("Hi, I am Aarav from Pune.", session)
+    run_agent("My order ORD000266 was very late.", session)
+    for message in ("What is my name and order ID?", "Remind me which order I complained about",
+                    "What was my order number?"):
+        result = run_agent(message, session)
+        assert result["route"] == "key_fact" and "ORD000266" in result["answer"]
+    explicit = run_agent("My order ID is ORD000047 and it was late", Memory())
+    assert explicit["route"] == "order_compensation"
 
 
 def test_missing_fact_handling():

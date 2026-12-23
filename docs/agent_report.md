@@ -38,7 +38,7 @@ Compensation tiers in code: ((60, 100), (30, 50)) as (minimum delay, INR). Tiers
 | 1 | `empty` | message is empty or whitespace | none | A |
 | 2 | `malformed_order_id` | an `ORD`+digit token that is not exactly ORD plus six digits | none | B |
 | 3 | `earlier_conversation` | "did I / I asked / said / mentioned" | `Memory.recall` (k=2) | I |
-| 4 | `key_fact` | asks for my name, which order, or my city | key-fact memory | H |
+| 4 | `key_fact` | asks for my name, which order or order ID, or my city, and contains no explicit order ID | key-fact memory | H |
 | 5 | `introduction` | states name or city, no order ID, no question mark | none (facts stored) | - |
 | 6 | `order_risk` | explicit or remembered order ID and "risk" | get_order_details, predict_refund_risk | C, F |
 | 7 | `order_compensation` | explicit ID with compensation, delay or status wording, or classifier late_delivery; or remembered ID with compensation wording or delay wording that refers back (it, my order) | get_order_details, check_delay_compensation | C, D, E |
@@ -82,10 +82,10 @@ One `Memory` session, messages sent in order through `run_agent`. Buffer tokens 
 | turn | route | ticket (confidence) | tools | buffer_tokens | excluded_turns | recalled |
 |---|---|---|---|---|---|---|
 | 1 | introduction | late_delivery (0.73) | none | 20 | none | - |
-| 2 | order_compensation | late_delivery (1.00) | get_order_details, check_delay_compensation | 74 | none | - |
-| 3 | order_compensation | refund_status (0.90) | get_order_details, check_delay_compensation | 129 | none | - |
-| 4 | policy_search | refund_status (0.96) | search_policy | 108 | 1, 2 | - |
-| 5 | policy_search | app_or_account (0.64) | search_policy | 143 | 1, 2 | - |
+| 2 | order_compensation | late_delivery (1.00) | get_order_details, check_delay_compensation | 86 | none | - |
+| 3 | order_compensation | refund_status (0.90) | get_order_details, check_delay_compensation | 147 | 1 | - |
+| 4 | policy_search | refund_status (0.96) | search_policy | 120 | 1, 2 | - |
+| 5 | policy_search | app_or_account (0.64) | search_policy | 148 | 1, 2, 3 | - |
 | 6 | policy_search | app_or_account (1.00) | search_policy | 130 | 1, 2, 3 | - |
 | 7 | policy_search | wrong_or_missing_item (0.51) | search_policy | 115 | 1, 2, 3, 4 | - |
 | 8 | policy_search | app_or_account (1.00) | search_policy | 148 | 1, 2, 3, 4, 5 | - |
@@ -107,23 +107,23 @@ One `Memory` session, messages sent in order through `run_agent`. Buffer tokens 
 **Turn 2**
 
 - User: My order ORD000266 was very late.
-- Agent: Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more earns a 100 INR wallet credit, so the compensation is INR 100. Credits are added automatically within 24 hours. [P01]
+- Agent: Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more qualifies for a 100 INR wallet credit, so the policy compensation is INR 100. P01 states that credits are added automatically within 24 hours; this assistant does not issue credits itself. [P01]
 - Ticket category: late_delivery (confidence 0.9963); route `order_compensation`; thought: Explicit order ID ORD000266 found; look it up first and then handle a compensation request.
 - Tool calls and observations:
   - `get_order_details(ORD000266)` -> Bengaluru, UPI, promised 30 min, actual 134 min, delay 104 min, 406 INR, Gold
   - `check_delay_compensation(ORD000266)` -> delay 104 min, compensation INR 100, P01
-- Buffer tokens after the turn: 74 of 150; excluded turns: none
+- Buffer tokens after the turn: 86 of 150; excluded turns: none
 - Key facts: customer_name=Aarav, customer_city=Pune, last_order_id=ORD000266
 
 **Turn 3**
 
 - User: Will I get any compensation for it?
-- Agent: Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more earns a 100 INR wallet credit, so the compensation is INR 100. Credits are added automatically within 24 hours. [P01]
+- Agent: Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more qualifies for a 100 INR wallet credit, so the policy compensation is INR 100. P01 states that credits are added automatically within 24 hours; this assistant does not issue credits itself. [P01]
 - Ticket category: refund_status (confidence 0.9024); route `order_compensation`; thought: No ID in message; use remembered order ORD000266 for the compensation request.
 - Tool calls and observations:
   - `get_order_details(ORD000266)` -> Bengaluru, UPI, promised 30 min, actual 134 min, delay 104 min, 406 INR, Gold
   - `check_delay_compensation(ORD000266)` -> delay 104 min, compensation INR 100, P01
-- Buffer tokens after the turn: 129 of 150; excluded turns: none
+- Buffer tokens after the turn: 147 of 150; excluded turns: 1
 - Key facts: customer_name=Aarav, customer_city=Pune, last_order_id=ORD000266
 
 **Turn 4**
@@ -133,7 +133,7 @@ One `Memory` session, messages sent in order through `run_agent`. Buffer tokens 
 - Ticket category: refund_status (confidence 0.9602); route `policy_search`; thought: General question without order or memory intent, so search the policies.
 - Tool calls and observations:
   - `search_policy(Also, what is the refund timeline for UPI?)` -> top P02 (0.560), P12 (0.366), P01 (0.328); sufficient=True
-- Buffer tokens after the turn: 108 of 150; excluded turns: 1, 2
+- Buffer tokens after the turn: 120 of 150; excluded turns: 1, 2
 - Key facts: customer_name=Aarav, customer_city=Pune, last_order_id=ORD000266
 
 **Turn 5**
@@ -143,7 +143,7 @@ One `Memory` session, messages sent in order through `run_agent`. Buffer tokens 
 - Ticket category: app_or_account (confidence 0.6439); route `policy_search`; thought: General question without order or memory intent, so search the policies.
 - Tool calls and observations:
   - `search_policy(Can I use two promo codes next time?)` -> top P08 (0.642), P06 (0.286), P09 (0.282); sufficient=True
-- Buffer tokens after the turn: 143 of 150; excluded turns: 1, 2
+- Buffer tokens after the turn: 148 of 150; excluded turns: 1, 2, 3
 - Key facts: customer_name=Aarav, customer_city=Pune, last_order_id=ORD000266
 
 **Turn 6**
@@ -229,11 +229,11 @@ Each scenario uses a fresh `Memory`. Delays and amounts come from `orders_clean.
 
 | # | message | expected | actual answer | tools called | delay | compensation | citation | result |
 |---|---|---|---|---|---|---|---|---|
-| 1 | ORD000266 was delivered so late, what do I get? | Delay 104 min, INR 100, cite P01 | Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more earns a 100 INR wallet credit, so the compensation is INR 100. Credits are added automatically within 24 hours. [P01] | get_order_details, check_delay_compensation | 104 | INR 100 | P01 | Pass |
-| 2 | Order ORD000047 arrived late. | Delay 58 min, INR 50, cite P01 | Order ORD000047 (Bengaluru, UPI, 751 INR) was promised in 41 minutes and delivered in 99 minutes, 58 minutes late. Under P01 a delay of 30 minutes or more earns a 50 INR wallet credit, so the compensation is INR 50. Credits are added automatically within 24 hours. [P01] | get_order_details, check_delay_compensation | 58 | INR 50 | P01 | Pass |
-| 3 | ORD000009 reached after a long wait. | Delay 30 min, INR 50, cite P01 | Order ORD000009 (Coimbatore, Card, 204 INR) was promised in 37 minutes and delivered in 67 minutes, 30 minutes late. Under P01 a delay of 30 minutes or more earns a 50 INR wallet credit, so the compensation is INR 50. Credits are added automatically within 24 hours. [P01] | get_order_details, check_delay_compensation | 30 | INR 50 | P01 | Pass |
-| 4 | ORD000001 was a bit late. | Delay 29 min, INR 0, cite P01 | Order ORD000001 (Bengaluru, UPI, 334 INR) was promised in 31 minutes and delivered in 60 minutes, 29 minutes late. Under P01 credits start at a delay of 30 minutes, so the compensation is INR 0. [P01] | get_order_details, check_delay_compensation | 29 | INR 0 | P01 | Pass |
-| 5 | ORD000002 was fine, just checking the status. | Delay 8 min, INR 0, cite P01 | Order ORD000002 (Hyderabad, UPI, 688 INR) was promised in 29 minutes and delivered in 37 minutes, 8 minutes late. Under P01 credits start at a delay of 30 minutes, so the compensation is INR 0. [P01] | get_order_details, check_delay_compensation | 8 | INR 0 | P01 | Pass |
+| 1 | ORD000266 was delivered so late, what do I get? | Delay 104 min, INR 100, cite P01 | Order ORD000266 (Bengaluru, UPI, 406 INR) was promised in 30 minutes and delivered in 134 minutes, 104 minutes late. Under P01 a delay of 60 minutes or more qualifies for a 100 INR wallet credit, so the policy compensation is INR 100. P01 states that credits are added automatically within 24 hours; this assistant does not issue credits itself. [P01] | get_order_details, check_delay_compensation | 104 | INR 100 | P01 | Pass |
+| 2 | Order ORD000047 arrived late. | Delay 58 min, INR 50, cite P01 | Order ORD000047 (Bengaluru, UPI, 751 INR) was promised in 41 minutes and delivered in 99 minutes, 58 minutes late. Under P01 a delay of 30 minutes or more qualifies for a 50 INR wallet credit, so the policy compensation is INR 50. P01 states that credits are added automatically within 24 hours; this assistant does not issue credits itself. [P01] | get_order_details, check_delay_compensation | 58 | INR 50 | P01 | Pass |
+| 3 | ORD000009 reached after a long wait. | Delay 30 min, INR 50, cite P01 | Order ORD000009 (Coimbatore, Card, 204 INR) was promised in 37 minutes and delivered in 67 minutes, 30 minutes late. Under P01 a delay of 30 minutes or more qualifies for a 50 INR wallet credit, so the policy compensation is INR 50. P01 states that credits are added automatically within 24 hours; this assistant does not issue credits itself. [P01] | get_order_details, check_delay_compensation | 30 | INR 50 | P01 | Pass |
+| 4 | ORD000001 was a bit late. | Delay 29 min, INR 0, cite P01 | Order ORD000001 (Bengaluru, UPI, 334 INR) was promised in 31 minutes and delivered in 60 minutes, 29 minutes late. Under P01 credits start at a delay of 30 minutes, so the policy compensation is INR 0. [P01] | get_order_details, check_delay_compensation | 29 | INR 0 | P01 | Pass |
+| 5 | ORD000002 was fine, just checking the status. | Delay 8 min, INR 0, cite P01 | Order ORD000002 (Hyderabad, UPI, 688 INR) was promised in 29 minutes and delivered in 37 minutes, 8 minutes late. Under P01 credits start at a delay of 30 minutes, so the policy compensation is INR 0. [P01] | get_order_details, check_delay_compensation | 8 | INR 0 | P01 | Pass |
 | 6 | ORD999999 never reached me. | Order not found; only get_order_details; polite response | Sorry, I could not find order ORD999999 in our records. Please check the order ID and try again. | get_order_details | - | - | none | Pass |
 | 7 | Where is ORD00026? | Malformed ID rejected; no tool calls | ORD00026 is not a valid order ID. Order IDs are ORD followed by exactly six digits. Please check the ID and send it again. | none | - | - | none | Pass |
 | 8 | How long does a card refund take? | search_policy only; cite P02; text from the policy | Approved refunds go back to the original payment method. Wallet refunds are instant, UPI refunds take 2 to 3 business days, and card refunds take 5 to 7 business days. Refund timelines start when the refund is approved, not when the order was placed. [P02] | search_policy | - | - | P02 | Pass |
